@@ -16,22 +16,22 @@
   "dependencies": {
     "@e965/xlsx": "^0.20.3",
     "@pyscript/core": "0.7.31",
-    "exifreader": "4.55.1",
+    "exifreader": "4.57.0",
     "heic-to": "1.6.7",
     "html-to-image": "1.11.13",
     "jszip": "3.10.2",
     "lz-string": "1.5.0",
-    "mermaid": "12.3.0",
-    "plotly.js-dist-min": "4.3.0",
+    "mermaid": "12.4.0",
+    "plotly.js-dist-min": "4.3.1",
     "tesseract.js": "7.0.0",
     "wordlist-js": "2.0.0"
   },
   "devDependencies": {
-    "@types/node": "26.6.6",
-    "@vitest/coverage-v8": "5.1.1",
+    "@types/node": "26.6.11",
+    "@vitest/coverage-v8": "5.1.2",
     "esbuild": "0.28.2",
     "jsdom": "31.0.1",
     "typescript": "7.0.2",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   }
 }
