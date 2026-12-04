@@ -394,7 +394,7 @@
   {
     "name": "Security",
     "id": "security",
-    "description": "Parse and explain security advisory data.",
+    "description": "Parse security advisory data and compare compliance baselines.",
     "tools": [
       {
         "title": "CVSS Vector Parser",
@@ -409,6 +409,21 @@
           "Live parsing, no upload"
         ],
         "lastModified": "2026-11-17"
+      },
+      {
+        "title": "RHEL 10 Baseline Crosswalk",
+        "slug": "rhel10-baselines",
+        "description": "Compare every CIS RHEL 10 v1.0.1 control and DISA RHEL 10 STIG V1R3 rule. Filter all 763 controls, inspect each mapping, compare pairs side by side, and answer a questionnaire to see which baseline fits your environment.",
+        "badge": "COMPLIANCE",
+        "features": [
+          "328 CIS controls and 435 STIG rules, all with a disposition",
+          "354 curated mapping edges with rationale and shared artifacts",
+          "Filter by section, family, coverage, severity and level",
+          "Side-by-side comparison of any CIS/STIG pair",
+          "CAT I gap analysis and version-age notes",
+          "Self-contained offline HTML download"
+        ],
+        "lastModified": "2026-12-04"
       }
     ]
   },

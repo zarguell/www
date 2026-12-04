@@ -1,0 +1,141 @@
+{% extends "tool.html" %}
+{% block tool_content %}
+<div class="rhel10-tool">
+  <div class="r10-page-head">
+    <div>
+      <div class="eyebrow">Compliance crosswalk</div>
+      <h1>RHEL 10 baseline crosswalk</h1>
+      <p>CIS v1.0.1 · 2025-09-30 vs DISA STIG V1R3 · 2026-09-30</p>
+    </div>
+    <div class="r10-actions">
+      <a class="ghost" id="download-html" href="/downloads/rhel10-baselines.html.txt" download="rhel10-baselines.html" title="Self-contained copy; works offline">Download HTML</a>
+      <button class="ghost" id="download-json" type="button">JSON</button>
+      <button class="ghost" id="download-csv" type="button">CSV</button>
+    </div>
+  </div>
+
+  <nav class="r10-tabs" aria-label="Sections">
+    <button class="tab" data-tab="overview">Overview</button>
+    <button class="tab" data-tab="explorer">Explorer</button>
+    <button class="tab" data-tab="compare">Compare</button>
+    <button class="tab" data-tab="questionnaire">Questionnaire</button>
+    <button class="tab" data-tab="method">Method</button>
+  </nav>
+
+  <section class="view" id="view-overview" hidden></section>
+
+  <section class="view" id="view-explorer" hidden>
+    <div class="explorer">
+      <aside class="filters" aria-label="Filters">
+        <div class="filter-head">
+          <h2>Controls</h2>
+          <span class="count" id="explorer-count"></span>
+        </div>
+        <label class="field">
+          <span>Search</span>
+          <input id="f-search" type="search" placeholder="ID, title, CCI, path, sysctl…" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>Source</span>
+          <select id="f-source">
+            <option value="both">Both documents</option>
+            <option value="cis">CIS only</option>
+            <option value="stig">STIG only</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Coverage</span>
+          <select id="f-coverage">
+            <option value="all">Any coverage</option>
+            <option value="full">Full counterpart</option>
+            <option value="partial">Partial only</option>
+            <option value="none">No counterpart</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Section / family</span>
+          <select id="f-group"><option value="all">All</option></select>
+        </label>
+        <label class="field">
+          <span>Severity / level</span>
+          <select id="f-sev"><option value="all">All</option></select>
+        </label>
+        <div class="legend">
+          <div><span class="dot full"></span> full counterpart</div>
+          <div><span class="dot partial"></span> partial overlap</div>
+          <div><span class="dot none"></span> unique to document</div>
+        </div>
+        <p class="fine">Every CIS control and every STIG rule appears here with a disposition. Coverage describes whether the other document fully states the requirement, not whether the setting is “better”.</p>
+      </aside>
+
+      <div class="list-wrap">
+        <div class="list" id="control-list" role="listbox" aria-label="Control list"></div>
+      </div>
+
+      <article class="detail" id="control-detail" aria-live="polite"></article>
+    </div>
+  </section>
+
+  <section class="view" id="view-compare" hidden>
+    <div class="compare-head">
+      <div>
+        <h2>Compare two controls</h2>
+        <p class="lede">Pick any pair. The relation and rationale come from the curated crosswalk; shared artifacts are extracted from the requirement text.</p>
+      </div>
+      <div class="compare-pickers">
+        <label class="field">
+          <span>CIS control</span>
+          <select id="c-cis"></select>
+        </label>
+        <span class="versus">vs</span>
+        <label class="field">
+          <span>STIG rule</span>
+          <select id="c-stig"></select>
+        </label>
+      </div>
+    </div>
+    <div id="compare-body"></div>
+  </section>
+
+  <section class="view" id="view-questionnaire" hidden>
+    <div class="q-layout">
+      <form class="q-form" id="q-form" autocomplete="off">
+        <div class="q-intro">
+          <h2>Which baseline fits your environment?</h2>
+          <p>Eleven questions about the system, the assessor, and your operating constraints. The result is a ranked recommendation with the evidence and the gaps that remain — not a compliance determination.</p>
+        </div>
+        <div id="q-questions"></div>
+        <div class="q-actions">
+          <button type="button" class="primary" id="q-run">Show recommendation</button>
+          <button type="button" class="ghost" id="q-reset">Reset</button>
+        </div>
+      </form>
+      <aside class="q-result" id="q-result" aria-live="polite">
+        <div class="empty-state">
+          <h3>No answers yet</h3>
+          <p>Answer the questions and the ranking appears here. The model weighs regulatory driver, data sensitivity, deployment shape, assessor tooling, and operating constraints.</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="view" id="view-method" hidden></section>
+
+  <dialog id="cell-dialog">
+    <div class="dialog-head">
+      <h3 id="cell-title"></h3>
+      <button class="ghost" id="cell-close" type="button" aria-label="Close">Close</button>
+    </div>
+    <div id="cell-body"></div>
+  </dialog>
+
+  <noscript>
+    <p class="notice">This tool needs JavaScript. You can <a href="/downloads/rhel10-baselines.html.txt" download="rhel10-baselines.html">download the self-contained HTML</a> and open it locally instead.</p>
+  </noscript>
+</div>
+{% endblock %}
+
+{% block tool_scripts %}
+<script src="/data/rhel10-crosswalk.js"></script>
+<script type="module" src="{{ asset('js/tools/rhel10-baselines.js') }}"></script>
+{% endblock %}

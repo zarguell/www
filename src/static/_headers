@@ -14,3 +14,8 @@
 
 /llms.txt
   Content-Type: text/plain; charset=utf-8
+
+/downloads/rhel10-baselines.html.txt
+  Content-Type: text/plain; charset=utf-8
+  Content-Disposition: attachment; filename="rhel10-baselines.html"
+  Cache-Control: public, max-age=604800

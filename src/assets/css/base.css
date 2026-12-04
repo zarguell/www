@@ -96,6 +96,15 @@
   --danger: var(--error);
   --error-bg: rgba(226, 138, 138, 0.12);
   --accent2: var(--accent);
+  /* Compatibility aliases for the RHEL 10 crosswalk tool. */
+  --fg: var(--text);
+  --fg-soft: var(--muted);
+  --accent-2: var(--accent);
+  --success-soft: color-mix(in srgb, var(--success) 14%, transparent);
+  --warning-soft: color-mix(in srgb, var(--warning) 14%, transparent);
+  --error-soft: color-mix(in srgb, var(--error) 14%, transparent);
+  --mono: var(--font-mono);
+  --sans: var(--font-body);
 }
 
 [data-theme="light"] {
@@ -130,6 +139,15 @@
   --danger: var(--error);
   --error-bg: rgba(165, 42, 42, 0.08);
   --accent2: var(--accent);
+  /* Compatibility aliases for the RHEL 10 crosswalk tool. */
+  --fg: var(--text);
+  --fg-soft: var(--muted);
+  --accent-2: var(--accent);
+  --success-soft: color-mix(in srgb, var(--success) 14%, transparent);
+  --warning-soft: color-mix(in srgb, var(--warning) 14%, transparent);
+  --error-soft: color-mix(in srgb, var(--error) 14%, transparent);
+  --mono: var(--font-mono);
+  --sans: var(--font-body);
 }
 
 *,
