@@ -83,21 +83,25 @@ post flagged the same thing, along with portal strings whose parentheses got man
 pasting. Copy the JSON, not a reply, and check that the rule is enabled and matching
 before you call it done.
 
-## What logs keep
+## What each layer keeps
 
-The bigger gap is after the WAF. Most breakout attempts die at HTTP.sys with a `400`:
+Each layer in the chain keeps something the one before it dropped, and loses something
+else.
+
+**HTTP.sys** is the first and the most lossy. Most breakout attempts die here with a 400
+before IIS ever sees them:
 
 ```text
 400 - URL - Bad Request
 ```
 
-HTTP.sys rejects encoded CR/LF/NUL and `%u` sequences before IIS ever sees them, so they
-never reach the W3C logs. In one toolkit's lab run, 12 of 19 attempts appeared **only**
-in `C:\Windows\System32\LogFiles\HTTPERR`. A KQL rule over `W3CIISLog` alone is blind to
+Encoded CR/LF/NUL and `%u` sequences are rejected at this layer, so they never reach the
+W3C logs. In one toolkit's lab run, 12 of 19 attempts appeared **only** in
+`C:\Windows\System32\LogFiles\HTTPERR`. A KQL rule over `W3CIISLog` alone is blind to
 that majority. Collect HTTPERR too, or your hunt covers the successful requests and not
 the probing.
 
-For requests that do reach IIS, three cheap signals cover the chain:
+**IIS** keeps what survives to the W3C logs. Three cheap signals:
 
 | Signal | Field | Why it is rare |
 |---|---|---|
@@ -109,12 +113,61 @@ The last one is the one worth alerting on. IIS logs the stem decoded once, so th
 appears as `#If P=0`, `End Sub`, `HttpContext.Current` in plain text. There is no benign
 traffic that looks like that.
 
-Two more places to look, both on the host:
+**Windows** is the last boundary and the only one that proves something executed.
 
-- `w3wp.exe` spawning `vbc.exe`, `csc.exe`, or a shell. The exploit makes ASP.NET compile
-  attacker source; compilation is the execution.
-- New files under `Temporary ASP.NET Files`, plus the app pool identity's write activity
-  in a directory it should only read.
+## 4688 is the bottom line, with three corrections
+
+ASP.NET on .NET Framework compiles pages out of process by default. The first request for
+a page that is not already compiled in the current app pool starts a compiler as a child
+of the worker:
+
+```text
+"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /noconfig /fullpaths
+  @"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\...\xxx.cmdline"
+```
+
+For this exploit it is `vbc.exe`, because the `WinSxS` page has no `Language` directive.
+Either way, that is a process creation event, and 4688 is the right place to look. Three
+things to get right first.
+
+**It is off by default.** `Audit Process Creation` is *not configured* on a stock server,
+and `Include command line in process creation events` is *not enabled*. Both are GPO
+settings — Advanced Audit Configuration → Detailed Tracking, and Administrative
+Templates → System → Audit Process Creation. CIS turns both on (17.3.2 for the audit
+policy, 18.9.3.1 for the command line); a default build has neither. Sysmon Event ID 1
+carries the command line without the GPO, which is why EDR telemetry is usually the better
+bottom line than bare 4688.
+
+**The process alone is ambiguous.** Every first request after a deploy or an app pool
+recycle compiles a page. `w3wp.exe` → `vbc.exe` is routine, not malicious, and that is
+exactly the trap. Two things disambiguate it. First, correlate the 4688 timestamp with the
+W3C/HTTPERR request that triggered it. Second, read the `.cmdline` file the compiler was
+handed; it names the source, and for this exploit that source is the `WinSxS` page. The
+generated source tree in `Temporary ASP.NET Files` then shows the traversal in the
+filename and the injected VB where `#ExternalSource` put it.
+
+**The payload does not run in the compiler.** Injected VB lands in the generated page
+assembly, which `w3wp.exe` loads and instantiates; `Shared Sub New` runs in the worker. So
+`vbc.exe` never spawns `cmd.exe`. `w3wp.exe` spawning `cmd.exe`, `powershell.exe`, or
+`net.exe` shortly after a compile is the post-exploitation signal, and it hangs off the
+worker, not the compiler.
+
+Two things matter when you hunt this after the fact. ASP.NET caches the compiled page, and
+`Shared Sub New` is a type initializer, which the CLR runs once per AppDomain. The first
+request compiles and executes; a repeat of the same page reuses the cached assembly and
+the initializer does not run again. You get **one** loud compile and one `X-Marker`
+response per app pool lifetime, not one per request. A recycle makes the next one loud
+again.
+
+The artifact itself is more durable than the log entry. The .NET Framework never unloads
+an assembly, and IIS holds a lock on the `App_Web_*.dll` under `Temporary ASP.NET Files`
+until the worker exits. If you reach a host mid-shift, the compiled page is still on disk
+and still in the worker's address space even if someone cleaned up the request trail —
+and `__Render__control1` in that assembly holds the page source.
+
+Host checks that still work when the audit policy was never enabled: new files under
+`Temporary ASP.NET Files` that no deploy produced, and the app pool identity writing
+somewhere it should only read.
 
 ## Patch, then restart
 
