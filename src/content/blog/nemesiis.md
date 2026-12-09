@@ -50,6 +50,33 @@ The affected set is big because it is inherited: Exchange (unauthenticated, SYST
 SharePoint (needs content-edit rights), RD Web, Citrix Workspace, Symantec Enterprise
 Vault, and anything else self-hosted on IIS.
 
+## "My app is ASP.NET Core, so I'm fine" — mostly true, and not enough
+
+The bug lives in `System.Web.dll`, in the ASP.NET Framework page-compilation pipeline.
+ASP.NET Core never loads that assembly and Microsoft scopes .NET 5+ out of the CVE, so a
+Core app cannot be exploited through its own pipeline. Windows ships .NET Framework with
+the OS, but ASP.NET on IIS is an optional role service; without it, nothing maps `*.aspx`
+and there is no compilation to poison.
+
+The catch is that the handler mapping is machine-level in `applicationHost.config`, and it
+is inherited by every site. Enable the ASP.NET role service once — for Exchange, an old
+app, a hosting panel — and `*.aspx` routes to the Framework pipeline server-wide. The
+exploit does not need a page in your webroot; it traverses to `WinSxS` by absolute path. A
+Core app pool is *supposed* to be No Managed Code, which fails closed, but that protects
+that pool and nothing else on the box.
+
+So the question is per host, not per app. Two commands answer it on Windows Server
+(`Web-ASP-NET45`; the desktop equivalent is the `IIS-ASPNET45` optional feature):
+
+```powershell
+Get-WindowsFeature Web-ASP-Net45 | Select-Object Name, InstallState
+Import-Module WebAdministration
+Get-IISAppPool | Select-Object Name, ManagedRuntimeVersion
+```
+
+`ManagedRuntimeVersion` is `v4.0` for anything running ASP.NET Framework and empty for a
+pool with No Managed Code.
+
 ## Is the WAF rule enough?
 
 Microsoft shipped [custom rules for Azure Front Door and Application Gateway](https://techcommunity.microsoft.com/blog/azurenetworksecurityblog/addressing-cve-2026-142748-upgrade-guidance-and-azure-waf-mitigations/4580359)
