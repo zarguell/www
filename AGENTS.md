@@ -71,7 +71,7 @@ interactive tools to the agent index. HTML pages emit the matching
 
 ## Custom Markdown components
 
-The build supports fenced `mermaid` and `timeline` blocks. Read
+The build supports fenced `mermaid`, `timeline`, and `request` blocks. Read
 `docs/markdown-components.md` before adding or changing one. The parser lives in
 `engine/render.py`; component CSS lives in `assets/css/prose.css`; behavior lives
 in `assets/js/`.

@@ -1,0 +1,75 @@
+{
+  "title": "The one request",
+  "hint": "Hover, tap, or tab through the highlighted parts. Switch to Detect for what a defender sees.",
+  "method": "GET",
+  "proto": "HTTP/1.1",
+  "target": "/(X(A))/:%E2%80%9D,1)%E2%80%A8%23If%20P=0%E2%80%A8End%20Sub%E2%80%A8Shared%20Sub%20New%E2%80%A8Dim%20r=HttpContext.Current.Response%E2%80%A8r.Headers(%E2%80%9CX-Marker%E2%80%9D)=%E2%80%9Chackedhacked%E2%80%9D%E2%80%A8r.End%E2%80%A8End%20Sub%E2%80%A8Sub%20R(__ctrl)%E2%80%A8%23Const%20P=1%E2%80%A8%23EndIf%E2%80%A8'/.../.../.../.../.../.../.../.../Windows/WinSxS/x86_netfx4-aspnet_webadmin_b03f5f7f11d50a3a_4.0.15920.100_none_e62aa92153a1f37b/default.aspx/ssssssssssssssssssssssssssssssssssssssssss/..?\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..?x",
+  "headers": [
+    "Host: 10.37.129.3",
+    "Connection: close"
+  ],
+  "response": [
+    "HTTP/1.1 200 OK",
+    "X-Marker: hackedhacked",
+    "Content-Length: 0"
+  ],
+  "parts": [
+    {
+      "key": "cookie",
+      "anchor": "/(X(A))",
+      "stage": "1",
+      "label": "Cookieless session token",
+      "chain": "IIS strips `(X(A))` because it looks like a session ID. The filter that removes it, `aspnet_filter.dll`, is installed with ASP.NET whether or not the app uses cookieless sessions. Only the token sits in the path at this point, so HTTP.sys sees nothing unusual.",
+      "detect": "A `(` in a URL path is rare in real traffic. Tokens come in a short vocabulary (`(S(...))`, `(A(...))`, `(X(...))`), so a log rule on `cs-uri-stem` matching `/\\([ASX]\\(` is cheap. Azure WAF says nothing about it: every rule it ships matches the payload shape later in the string.",
+      "stage_key": "1"
+    },
+    {
+      "key": "colon",
+      "anchor": "/:",
+      "stage": "2",
+      "label": "Smuggled colon",
+      "chain": "A colon is a banned character, but the check in `HttpRequest.ValidateInputIfRequiredByConfig()` runs on the normalized path. `/:/../` normalizes to `/` and passes. This same trick is what lifts the 260-character URL limit: the length is measured after normalization.",
+      "detect": "A colon in a path that is not a drive letter (`/C:/`) is abnormal on IIS. The tell is a colon that survives into `FilePath` while the normalized path discards it.",
+      "stage_key": "2"
+    },
+    {
+      "key": "payload",
+      "anchor": "%E2%80%9D,1)",
+      "end": "%23EndIf",
+      "stage": "3",
+      "label": "VB.NET injected into the compile unit",
+      "chain": "These bytes become the *filename* that ASP.NET pastes, unescaped, into `#ExternalSource(\"<file>\",<line>)`. The curly quotes are legal filename characters and VB reads them as string delimiters, so `”,1)` closes the directive. `U+2028` is legal in a filename and VB reads it as a line break, so everything after it is code.",
+      "detect": "No legitimate filename contains `#If`, `Shared Sub`, or `HttpContext.Current`. Case-insensitive `cs-uri-stem` matches for `shared%20sub`, `%23end%20externalsource`, or `httpcontext.current` have no false positives worth arguing about. IIS logs the stem decoded once, so `%23If%20P=0` shows up as `#If P=0`.",
+      "stage_key": "3"
+    },
+    {
+      "key": "alias",
+      "anchor": "'/.../.../.../.../.../.../.../.../",
+      "stage": "4",
+      "label": "A long path to the same file",
+      "chain": "`Path.LegacyNormalizePath` folds three or more dots into `..`, so `/.../.../` climbs directories while HTTP.sys and IIS read `...` as an ordinary name. The padding before it pushes the path past 259 characters, which is where the suspicious-path check stops using `GetFullPath` and falls back to a hand-rolled test that never checks for `...`.",
+      "detect": "A path segment of three or more dots is not a directory anyone creates. `[/\\]\\.{3,}[/\\]` on the logged stem is the cheapest high-signal rule for this family. `Windows/WinSxS` in a request path is the second.",
+      "stage_key": "4"
+    },
+    {
+      "key": "winsxs",
+      "anchor": "Windows/WinSxS",
+      "end": "default.aspx",
+      "stage": "5",
+      "label": "The built-in VB page",
+      "chain": "`WinSxS\\x86_netfx4-aspnet_webadmin_*\\default.aspx` ships with every Windows install that has ASP.NET. It has no `Language` directive, so it compiles as VB.NET. Its content is DCS-compressed binary that the compiler emits as page text, which is why nobody ever meant to request it. The directory name changes a handful of times per decade, so it is a short enumeration list.",
+      "detect": "`WinSxS` in an inbound URL is a hard signal: no application, CDN path, or scanner default produces it. Alert on it rather than block. The WAF rules that exist today key off the payload, not the target.",
+      "stage_key": "5"
+    },
+    {
+      "key": "pathinfo",
+      "anchor": "/ssssssssssssssssssssssssssssssssssssssssss/..?",
+      "end": "?x",
+      "stage": "6",
+      "label": "Stale query pointer: path/query confusion",
+      "chain": "The cookieless filter records where `?` starts in its output buffer. Resolving `..` rewinds that buffer but not the saved pointer, so IIS splits at the wrong byte and `\\..\\..` lands in the *path*. HTTP.sys already validated the original URL and saw the backslashes as query text, so it never had a chance to reject the traversal.",
+      "detect": "Backslash traversal in a path is the signature of this filter bug. IIS logs the request after the rewrite, so the backslashes usually appear in the logged stem even though the client never put them in the path. A request rejected at HTTP.sys as a 400 never reaches IIS, so it appears only in `C:\\Windows\\System32\\LogFiles\\HTTPERR`.",
+      "stage_key": "6"
+    }
+  ]
+}

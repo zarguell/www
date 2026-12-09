@@ -264,3 +264,68 @@ def test_markdown_tables_use_classes_not_inline_styles() -> None:
     cleaned = clean_markdown_html(html)
     assert 'style="text-align:right"' not in cleaned
     assert 'class="table-right"' in cleaned
+
+
+def test_request_fence_renders_annotated_parts(tmp_path: Path) -> None:
+    from engine.render import make_markdown
+
+    component = {
+        "method": "GET",
+        "target": "/a/b?c",
+        "parts": [
+            {"key": "one", "stage": "1", "stage_key": "1", "label": "First",
+             "anchor": "/a", "chain": "Chain `x`", "detect": "Detect `y`"},
+            {"key": "two", "stage": "2", "stage_key": "2", "label": "Second",
+             "anchor": "?c", "chain": "Chain", "detect": "Detect"},
+        ],
+    }
+    (tmp_path / "sample.json").write_text(json.dumps(component), encoding="utf-8")
+
+    html = make_markdown(tmp_path).render("```request\nsample\n```")
+    assert '<figure class="request"' in html
+    assert html.count("data-request-part=") == 2
+    assert html.count("data-request-note=") == 2
+    assert 'aria-controls="sample-one"' in html
+    assert 'id="sample-one"' in html
+    assert "<code>x</code>" in html
+    assert "/a" in html
+
+
+def test_request_fence_rejects_ambiguous_anchor(tmp_path: Path) -> None:
+    from engine.render import make_markdown
+
+    component = {
+        "method": "GET",
+        "target": "/a/a",
+        "parts": [
+            {"key": "one", "stage": "1", "stage_key": "1", "label": "First",
+             "anchor": "/a", "chain": "c", "detect": "d"},
+        ],
+    }
+    (tmp_path / "sample.json").write_text(json.dumps(component), encoding="utf-8")
+    with pytest.raises(ValueError, match="ambiguous"):
+        make_markdown(tmp_path).render("```request\nsample\n```")
+
+
+def test_request_fence_rejects_overlapping_parts(tmp_path: Path) -> None:
+    from engine.render import make_markdown
+
+    component = {
+        "method": "GET",
+        "target": "/abc",
+        "parts": [
+            {"key": "one", "stage": "1", "stage_key": "1", "label": "First",
+             "anchor": "/ab", "chain": "c", "detect": "d"},
+            {"key": "two", "stage": "2", "stage_key": "2", "label": "Second",
+             "anchor": "bc", "chain": "c", "detect": "d"},
+        ],
+    }
+    (tmp_path / "sample.json").write_text(json.dumps(component), encoding="utf-8")
+    with pytest.raises(ValueError, match="overlaps"):
+        make_markdown(tmp_path).render("```request\nsample\n```")
+
+
+def test_request_post_loads_its_script(site: Path) -> None:
+    html = (site / "blog" / "nemesiis" / "index.html").read_text(encoding="utf-8")
+    assert 'src="/assets/js/request.js' in html
+    assert 'data-request-part="pathinfo"' in html

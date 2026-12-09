@@ -31,7 +31,7 @@ class SiteBuilder:
         self.paths = paths
         self.site = load_site(paths)
         self.env = make_env(paths.templates, self.site, asset_map)
-        self.md: MarkdownIt = make_markdown()
+        self.md: MarkdownIt = make_markdown(paths.content / "components")
         self.posts = load_posts(paths)
         self.tool_categories = load_tools(paths)
         self.tools = flatten_tools(self.tool_categories)
@@ -179,6 +179,7 @@ class SiteBuilder:
                 related=related,
                 has_mermaid="```mermaid" in post.body,
                 has_timeline="```timeline" in post.body,
+                has_request="```request" in post.body,
                 og_image=post.image,
                 og_type="article",
             )

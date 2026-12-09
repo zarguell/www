@@ -20,6 +20,7 @@ from pygments.formatters import HtmlFormatter
 from pygments.lexers import get_lexer_by_name, guess_lexer
 from pygments.util import ClassNotFound
 
+from .components.request import request_block
 from .content import reading_minutes, word_count
 
 TIMELINE_KIND_LABELS = {
@@ -151,8 +152,10 @@ def jsonld(value: Any) -> str:
     return html.escape(json.dumps(value, ensure_ascii=False), quote=False)
 
 
-def _code_block(code: str, language: str) -> str:
+def _code_block(code: str, language: str, components: Path) -> str:
     language = language or "text"
+    if language == "request":
+        return request_block(code.strip(), components, _inline_markup)
     if language == "timeline":
         return _timeline_block(code)
     if language == "mermaid":
@@ -183,7 +186,7 @@ def _code_block(code: str, language: str) -> str:
     )
 
 
-def make_markdown() -> MarkdownIt:
+def make_markdown(components: Path | None = None) -> MarkdownIt:
     md = MarkdownIt(
         "commonmark",
         {
@@ -195,8 +198,11 @@ def make_markdown() -> MarkdownIt:
     )
     md.enable(["table", "strikethrough", "linkify"])
     md.use(footnote_plugin).use(deflist_plugin).use(tasklists_plugin, enabled=True)
+    component_dir = components or Path(__file__).resolve().parent.parent / "content" / "components"
     md.renderer.rules["fence"] = lambda tokens, idx, options, env: _code_block(
-        tokens[idx].content, tokens[idx].info.strip().split()[0] if tokens[idx].info else ""
+        tokens[idx].content,
+        tokens[idx].info.strip().split()[0] if tokens[idx].info else "",
+        component_dir,
     )
     return md
 

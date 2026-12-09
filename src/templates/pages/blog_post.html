@@ -76,4 +76,7 @@
 {% if has_timeline %}
 <script type="module" src="{{ asset('js/timeline.js') }}"></script>
 {% endif %}
+{% if has_request %}
+<script type="module" src="{{ asset('js/request.js') }}"></script>
+{% endif %}
 {% endblock %}

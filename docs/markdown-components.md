@@ -73,6 +73,52 @@ title: Release timeline
 ```
 ````
 
+## Annotated request
+
+Use a `request` fence whose body is the name of a JSON file in
+`content/components/`. The component keeps post content in Markdown and the
+request data beside it, so the request can be edited without touching the post.
+
+````markdown
+```request
+nemesiis-request
+```
+````
+
+`content/components/nemesiis-request.json`:
+
+| Key | Required | Notes |
+|---|---|---|
+| `title` | no | Bar label. Default `Request`. |
+| `hint` | no | One line under the bar. |
+| `method`, `proto` | yes / no | Request line; `proto` defaults to `HTTP/1.1`. |
+| `target` | yes | The request target. Each part's `anchor` must occur in it. |
+| `headers` | no | List of raw header lines. |
+| `response` | no | List of raw response lines, rendered as a second block. |
+| `parts` | yes | One entry per highlight (see below). |
+
+Each part takes `key` (unique, used as the DOM id suffix), `stage` (the chip
+number shown in the note), `stage_key`, `label`, `chain`, `detect`, and its
+location:
+
+- `anchor` — exact substring of `target`. It must be unique; add `nth` to pick a
+  later occurrence.
+- `end` — optional substring; the highlight extends to the end of its first
+  occurrence after `anchor`. Without it the highlight is the anchor only.
+
+Parts may not overlap. A missing or ambiguous anchor, an unknown `end`, or an
+overlap fails the build instead of silently mislabeling a span.
+
+Behavior:
+
+- `chain` and `detect` are both rendered. `assets/js/request.js` switches
+  between them; without JavaScript the chain text stays visible.
+- Hovering, focusing, or clicking a highlight selects its note. Arrow keys move
+  between highlights, and `Copy request` copies the raw request line.
+- Inline code with backticks is supported in `chain`, `detect`, and `hint`.
+- The page loads `request.js` only when a post contains a `request` fence
+  (`has_request` in `engine/pages.py`).
+
 ## Adding a component
 
 1. Add the renderer branch to `_code_block` in `engine/render.py`.

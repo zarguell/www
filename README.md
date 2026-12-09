@@ -55,7 +55,7 @@ src/
 
 - Blog posts are Markdown with YAML front matter (`title`, `description`, `pubDate`,
   optional `pubTime` for same-day ordering, `tags`, optional `image`, optional `draft`).
-- Custom fenced components (`mermaid`, `timeline`) are documented in
+- Custom fenced components (`mermaid`, `timeline`, `request`) are documented in
   [`docs/markdown-components.md`](docs/markdown-components.md).
 - `content/tools.json` is the source of truth for the tools index. A local tool also
   needs `templates/tools/<slug>.html` and, unless it is a PyScript tool,
