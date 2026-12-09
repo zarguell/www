@@ -148,12 +148,12 @@ The `.cmdline` file, the generated `.vb`, and the output `.dll` all sit in the s
 so one 4688 leads you to the whole compilation. The server never unloads the assembly and
 IIS holds a lock on it until the worker exits, so the artifact outlives any log cleanup.
 
-**The command line is the part that is usually missing.** It is blank unless two policies are set:
-`Audit Process Creation` under Detailed Tracking, and `Include command line in process
-creation events` under Administrative Templates → System → Audit Process Creation. Neither
-is configured by default, so on a stock server the event arrives with the field missing and
-the useful detail gone; CIS turns both on (17.3.2 and 18.9.3.1). Sysmon Event ID 1 carries
-the same command line without the GPO.
+**The command line is the part that is usually missing.** It stays blank unless two
+policies are set: `Audit Process Creation` under Detailed Tracking, and `Include command
+line in process creation events` under Administrative Templates → System → Audit Process
+Creation. Neither is configured by default, so a stock server logs the event with the field
+missing and the useful detail gone. CIS turns both on (17.3.2 and 18.9.3.1). Sysmon Event
+ID 1 carries the same command line without the GPO.
 
 **A compile is not a verdict.** Every first request after a deploy compiles a page, and the
 event looks the same. The difference is the target: a deploy compiles your application's
