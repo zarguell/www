@@ -115,59 +115,56 @@ traffic that looks like that.
 
 **Windows** is the last boundary and the only one that proves something executed.
 
-## 4688 is the bottom line, with three corrections
+## 4688 is the bottom line
 
-ASP.NET on .NET Framework compiles pages out of process by default. The first request for
-a page that is not already compiled in the current app pool starts a compiler as a child
-of the worker:
+ASP.NET compiles pages out of process. The first request for a page that is not already
+compiled in the current app pool starts a compiler as a child of the worker, and for this
+exploit it is `vbc.exe`, because the `WinSxS` page has no `Language` directive. That is a
+process creation, and event 4688 records exactly the three things you need: who asked, what
+started, and with what arguments.
 
 ```text
-"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /noconfig /fullpaths
-  @"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\...\xxx.cmdline"
+Event ID: 4688   Task Category: Process Creation   Keywords: Audit Success
+
+Creator Subject:
+  Account Name:      IIS APPPOOL\DefaultAppPool
+  Logon ID:          0x3E7
+
+Process Information:
+  New Process ID:    0x2a1c
+  New Process Name:  C:\Windows\Microsoft.NET\Framework64\v4.0.30319\vbc.exe
+  Creator Process ID: 0x1f30
+  Creator Process Name: C:\Windows\System32\inetsrv\w3wp.exe
+  Process Command Line:
+    ...\vbc.exe /noconfig /fullpaths @...\Temporary ASP.NET Files\root\...\abc.cmdline
 ```
 
-For this exploit it is `vbc.exe`, because the `WinSxS` page has no `Language` directive.
-Either way, that is a process creation event, and 4688 is the right place to look. Three
-things to get right first.
+Three facts, and they are the whole incident. The creator is the worker, so the request
+that caused this is in the IIS log. The new process is a compiler, not a shell. The command
+line points at a `.cmdline` file, and that file is the actual evidence: it names the source
+being compiled, and here that source is the `WinSxS` page.
 
-**It is off by default.** `Audit Process Creation` is *not configured* on a stock server,
-and `Include command line in process creation events` is *not enabled*. Both are GPO
-settings — Advanced Audit Configuration → Detailed Tracking, and Administrative
-Templates → System → Audit Process Creation. CIS turns both on (17.3.2 for the audit
-policy, 18.9.3.1 for the command line); a default build has neither. Sysmon Event ID 1
-carries the command line without the GPO, which is why EDR telemetry is usually the better
-bottom line than bare 4688.
+The `.cmdline` file, the generated `.vb`, and the output `.dll` all sit in the same folder,
+so one 4688 leads you to the whole compilation. The server never unloads the assembly and
+IIS holds a lock on it until the worker exits, so the artifact outlives any log cleanup.
 
-**The process alone is ambiguous.** Every first request after a deploy or an app pool
-recycle compiles a page. `w3wp.exe` → `vbc.exe` is routine, not malicious, and that is
-exactly the trap. Two things disambiguate it. First, correlate the 4688 timestamp with the
-W3C/HTTPERR request that triggered it. Second, read the `.cmdline` file the compiler was
-handed; it names the source, and for this exploit that source is the `WinSxS` page. The
-generated source tree in `Temporary ASP.NET Files` then shows the traversal in the
-filename and the injected VB where `#ExternalSource` put it.
+**The command line is the part that is usually missing.** It is blank unless two policies are set:
+`Audit Process Creation` under Detailed Tracking, and `Include command line in process
+creation events` under Administrative Templates → System → Audit Process Creation. Neither
+is configured by default, so on a stock server the event arrives with the field missing and
+the useful detail gone; CIS turns both on (17.3.2 and 18.9.3.1). Sysmon Event ID 1 carries
+the same command line without the GPO.
 
-**The payload does not run in the compiler.** Injected VB lands in the generated page
-assembly, which `w3wp.exe` loads and instantiates; `Shared Sub New` runs in the worker. So
-`vbc.exe` never spawns `cmd.exe`. `w3wp.exe` spawning `cmd.exe`, `powershell.exe`, or
-`net.exe` shortly after a compile is the post-exploitation signal, and it hangs off the
-worker, not the compiler.
+**A compile is not a verdict.** Every first request after a deploy compiles a page, and the
+event looks the same. The difference is the target: a deploy compiles your application's
+pages, this compiles a `WinSxS` page from a path full of `...` segments. Join the 4688 to
+the IIS log on timestamp and read the source path.
 
-Two things matter when you hunt this after the fact. ASP.NET caches the compiled page, and
-`Shared Sub New` is a type initializer, which the CLR runs once per AppDomain. The first
-request compiles and executes; a repeat of the same page reuses the cached assembly and
-the initializer does not run again. You get **one** loud compile and one `X-Marker`
-response per app pool lifetime, not one per request. A recycle makes the next one loud
-again.
-
-The artifact itself is more durable than the log entry. The .NET Framework never unloads
-an assembly, and IIS holds a lock on the `App_Web_*.dll` under `Temporary ASP.NET Files`
-until the worker exits. If you reach a host mid-shift, the compiled page is still on disk
-and still in the worker's address space even if someone cleaned up the request trail —
-and `__Render__control1` in that assembly holds the page source.
-
-Host checks that still work when the audit policy was never enabled: new files under
-`Temporary ASP.NET Files` that no deploy produced, and the app pool identity writing
-somewhere it should only read.
+**The payload does not run in the compiler.** Injected VB goes into the generated page
+assembly, which `w3wp.exe` loads and instantiates. `Shared Sub New` is a type initializer,
+so it runs once per AppDomain in the worker: `vbc.exe` never spawns a shell, and repeats of
+the same request reuse the cached assembly without recompiling. Post-exploitation shows up
+as `w3wp.exe` → `cmd.exe` or `powershell.exe`, not as anything under `vbc.exe`.
 
 ## Patch, then restart
 
