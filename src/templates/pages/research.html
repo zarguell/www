@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block main_class %}container{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>{{ research.meta.title }}</h1>
+    <p class="page-head__sub">{{ research.meta.tagline }}</p>
+  </div>
+</header>
+
+<div class="prose">{{ body_html|safe }}</div>
+{% endblock %}

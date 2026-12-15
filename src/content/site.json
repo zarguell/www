@@ -2,12 +2,13 @@
   "name": "Zach Arguelles",
   "title": "ARGUELLES.ME",
   "tagline": "Build. Write. Iterate.",
-  "description": "Cybersecurity engineer and habitual tinkerer. Notes on homelab, automation, and whatever I'm learning this week.",
+  "description": "Cybersecurity engineer. Notes on vulnerability research, detection engineering, security tooling, and homelab projects.",
   "url": "https://www.arguelles.me",
   "author": "Zach Arguelles",
   "location": "Washington, DC",
   "nav": [
     { "label": "Blog", "href": "/blog/" },
+    { "label": "Research", "href": "/research/" },
     { "label": "Tools", "href": "/tools/" },
     { "label": "Links", "href": "/links/" },
     { "label": "About", "href": "/about/" }

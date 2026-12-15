@@ -63,6 +63,7 @@ def test_expected_routes_exist(site: Path) -> None:
         "blog/cloudflare-ztna/index.html",
         "blog/influxdb-speedtest/index.html",
         "about/index.html",
+        "research/index.html",
         "links/index.html",
         "tools/index.html",
         "styleguide/index.html",
@@ -118,6 +119,8 @@ def test_sitemap_is_well_formed(site: Path) -> None:
     tree = ET.parse(site / "sitemap.xml")
     urls = tree.getroot().findall("{http://www.sitemaps.org/schemas/sitemap/0.9}url")
     assert len(urls) >= 20
+    locs = {node.text for node in tree.getroot().iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")}
+    assert "https://www.arguelles.me/research/" in locs
 
 
 def test_tools_json_matches_local_pages(site: Path) -> None:
@@ -196,6 +199,7 @@ def test_llms_txt_follows_the_standard(site: Path) -> None:
     assert "/tools/" not in text
     assert "](https://www.arguelles.me/index.md)" in text
     assert "](https://www.arguelles.me/about/index.md)" in text
+    assert "](https://www.arguelles.me/research/index.md)" in text
     assert "](https://www.arguelles.me/links/index.md)" in text
     assert "](https://www.arguelles.me/blog/index.md)" in text
     assert "](https://www.arguelles.me/blog/artex-ai-pentesting/index.md)" in text
@@ -205,6 +209,7 @@ def test_raw_markdown_pages_exist(site: Path) -> None:
     for raw in (
         "index.md",
         "about/index.md",
+        "research/index.md",
         "links/index.md",
         "blog/index.md",
         "blog/artex-ai-pentesting/index.md",

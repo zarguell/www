@@ -55,7 +55,7 @@ class SiteBuilder:
     def raw_markdown_path(path: str) -> str | None:
         if path == "/":
             return "/index.md"
-        if path in {"/about/", "/links/", "/blog/"} or path.startswith("/blog/"):
+        if path in {"/about/", "/research/", "/links/", "/blog/"} or path.startswith("/blog/"):
             return f"{path}index.md"
         return None
 
@@ -199,6 +199,18 @@ class SiteBuilder:
         )
         self.write("/about/", self.render("pages/about.html", ctx))
 
+    def build_research(self) -> None:
+        page = load_page(self.paths, "research")
+        body_html = clean_markdown_html(self.md.render(page.body))
+        ctx = self.context(
+            "/research/",
+            f"Research — {self.site['name']}",
+            page.meta["description"],
+            research=page,
+            body_html=body_html,
+        )
+        self.write("/research/", self.render("pages/research.html", ctx))
+
     def build_links(self) -> None:
         ctx = self.context(
             "/links/",
@@ -284,11 +296,13 @@ class SiteBuilder:
         base = self.site["url"].rstrip("/")
         home = load_page(self.paths, "home")
         about = load_page(self.paths, "about")
+        research = load_page(self.paths, "research")
 
         home_body = (
             home.body
             + "\n\n## Explore\n\n"
             + f"- [Blog]({base}/blog/index.md)\n"
+            + f"- [Research]({base}/research/index.md)\n"
             + f"- [About]({base}/about/index.md)\n"
             + f"- [Links]({base}/links/index.md)\n\n"
             + "Interactive tools and other browser-only pages are intentionally "
@@ -304,6 +318,15 @@ class SiteBuilder:
         self.write_raw(
             "/about/index.md",
             self.raw_page("/about/", about.meta["title"], self.site["description"], about.body + colophon),
+        )
+        self.write_raw(
+            "/research/index.md",
+            self.raw_page(
+                "/research/",
+                research.meta["title"],
+                research.meta["description"],
+                research.body,
+            ),
         )
 
         links_lines = [
@@ -380,6 +403,7 @@ class SiteBuilder:
             "## Pages",
             "",
             f"- [Home]({base}/index.md): {self.site['description']}",
+            f"- [Research]({base}/research/index.md): What I work on and what I can do.",
             f"- [About]({base}/about/index.md): Bio and how this site is built.",
             f"- [Links]({base}/links/index.md): Social links, projects, and cool finds.",
             f"- [Blog]({base}/blog/index.md): Notes on homelab, automation, and security.",
@@ -421,6 +445,7 @@ class SiteBuilder:
         self.build_blog_index()
         self.build_posts()
         self.build_about()
+        self.build_research()
         self.build_links()
         self.build_tools_index()
         self.build_tool_pages()
