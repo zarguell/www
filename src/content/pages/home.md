@@ -8,6 +8,6 @@ cta_secondary:
   label: Explore tools
   href: /tools/
 ---
-This is my personal website, published on the world wide web!
+I write about vulnerability research, detection engineering, and the tools I build. Read the blog, browse the [research](/research/), or play with some tiny tools.
 
-Explore the blog, play with some tiny tools, or check out the links. Everything is designed to be static first (with some Cloudflare worker serverless compute if necessary).
+Everything here is static-first, with Cloudflare Workers for the parts that need a little compute.
