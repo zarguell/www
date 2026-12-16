@@ -211,8 +211,11 @@ TABLE_ALIGNMENT = re.compile(r'\sstyle="text-align:(left|right|center)"')
 
 
 def clean_markdown_html(html: str) -> str:
-    """Replace markdown-it's inline table alignment styles with classes."""
-    return TABLE_ALIGNMENT.sub(lambda match: f' class="table-{match.group(1)}"', html)
+    """Replace inline table alignment styles with classes and wrap tables for horizontal scroll."""
+    cleaned = TABLE_ALIGNMENT.sub(lambda match: f' class="table-{match.group(1)}"', html)
+    return cleaned.replace("<table>", '<div class="table-scroll" tabindex="0"><table>').replace(
+        "</table>", "</table></div>"
+    )
 
 
 def make_env(templates: Path, site: dict[str, Any], asset_map: dict[str, str]) -> jinja2.Environment:

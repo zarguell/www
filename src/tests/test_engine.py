@@ -60,8 +60,6 @@ def test_expected_routes_exist(site: Path) -> None:
     expected = [
         "index.html",
         "blog/index.html",
-        "blog/cloudflare-ztna/index.html",
-        "blog/influxdb-speedtest/index.html",
         "about/index.html",
         "research/index.html",
         "links/index.html",
@@ -213,8 +211,6 @@ def test_raw_markdown_pages_exist(site: Path) -> None:
         "links/index.md",
         "blog/index.md",
         "blog/artex-ai-pentesting/index.md",
-        "blog/influxdb-speedtest/index.md",
-        "blog/cloudflare-ztna/index.md",
     ):
         assert (site / raw).is_file(), raw
 
@@ -269,6 +265,7 @@ def test_markdown_tables_use_classes_not_inline_styles() -> None:
     cleaned = clean_markdown_html(html)
     assert 'style="text-align:right"' not in cleaned
     assert 'class="table-right"' in cleaned
+    assert 'class="table-scroll"' in cleaned
 
 
 def test_request_fence_renders_annotated_parts(tmp_path: Path) -> None:

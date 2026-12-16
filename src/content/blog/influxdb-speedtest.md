@@ -3,8 +3,7 @@ title: "Monitoring Speedtest Results through InfluxDB on OpenWrt"
 description: "A lightweight solution for tracking Speedtest.net metrics on OpenWrt using InfluxDB Cloud."
 pubDate: 2022-11-24
 tags: ["homelab", "openwrt", "speedtest", "monitoring", "influxdb"]
-draft: false
-image: "/assets/images/post-influx.jpg"
+draft: true
 ---
 
 # Intro 💡
@@ -130,9 +129,7 @@ Finally, to automate the process, I added the following hourly cron job to OpenW
 0 * * * * /root/speedtest_influx.sh
 ```
 
-After taking some time to let the data populate, I created a simple dashboard to show various speed stats - showing the latest download & upload in a dial, and chart the speeds over time. The result looks like so:
-
-![dashboard](/assets/img/speedtest-dashboard.png)
+After taking some time to let the data populate, I created a simple dashboard to show various speed stats - showing the latest download & upload in a dial, and chart the speeds over time.
 
 From here, there are many additional enhancements that could be implemented, such as custom alerting upon a certain threshold, or a dead man hook to alert on absence of ingest. For now - I will leave it simply, and just monitor the speed data over time.  I do plan to implement additional monitoring capability here when I get to it - perhaps integrate into my existing LibreNMS stack, Healthchecks.io, or capture some logs to my Grafana Cloud instance. As it stands, I’m pretty satisfied to be able these metrics with just two single binaries and a cron job.
 

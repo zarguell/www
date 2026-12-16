@@ -3,8 +3,7 @@ title: "ZTNA to Services Through Cloudflare"
 description: "Setting up Zero Trust Network Access (ZTNA) to self hosted services through Cloudflare for Teams and the WARP client."
 pubDate: 2022-09-27
 tags: ["homelab", "cloudflare", "zero trust", "ztna", "warp", "sase"]
-draft: false
-image: "/assets/images/post-ztna.jpg"
+draft: true
 ---
 
 ## Overview 🔍
@@ -25,11 +24,7 @@ Prior to enrolling device, I would recommend configuring a basic device enrollme
 
 Similar to access policies, the enrollment policy defines what devices can enroll in your Cloudflare team. Below is a "family members" policy for which I included a list of list of authorized family member emails. In an enterprise scenario, this could be something more aligned to organization policies, such as "allow all *@acme.organization.com."
 
-![device-policy](/assets/img/device-enrollment-policy.png)
-
 You will also want to configure a device posture check under ```Settings -> WARP Client -> Device Posture```. For my scenario, I have configured the ["Require Gateway"](https://developers.cloudflare.com/cloudflare-one/identity/devices/warp-client-checks/require-gateway/) check. Per Cloudflare, "Require Gateway will only allow requests coming from devices whose traffic is filtered by your organization’s Cloudflare Gateway configuration. This policy is best used when you want to protect company-owned assets by only allowing access to employees" - exactly what we desire to enable ZTNA.
-
-![device-posture](/assets/img/device-posture.png)
 
 Note that device posture checks open up a door to enhance security; allowing more granular access to services based on risk, including enforcing a certain (up-to-date) OS version, precense of security controls, and more.
 
@@ -47,8 +42,6 @@ One of the biggest hurdles to properly implementing TLS/HTTP inspection across t
 
 Luckily, Cloudflare provides a simple "one-click" button. When onboarding on Teams, the first "create HTTP" policy that is pre-templated is a "certificate pinning" policy (pictured below).
 
-![cert-pinning](/assets/img/cert-pinning.png)
-
 The policy defines a list of applications correlating to domains known to cause issue with cert pinning, and defines a policy to bypass, or not inspect the traffic. Implementing this HTTP policy will resolve most common certificate pinning issues. I saw most - because it is not an end-to-end list. As you utilizing the gateway - you will notice normal traffic breaking, often due to certificate pinning. By observing logs and testing bypass of domains, you can walkthrough and remediate some of these issues.
 
 ## Device Enrollment 📱
@@ -65,10 +58,6 @@ So you have your device enrolled, and you're inspecting HTTP traffic through the
 
 For this scenario, I have added a policy "bypass authentication through gateway" for my bitwarden (vaultwarden) Access application.
 
-![bitwarden-bypass](/assets/img/bitwarden-bypass.png)
-
 Within the policy, the only condition I have is the "require gateway", which was defined under WARP Client device posture checks in the initial setup. Again, depending on risk level, additional device posture checks could be enforced as need, so that even a "managed" device could be denied access to bitwarden if not up to patching, missing antivirus, etc.
-
-![require-gateway](/assets/img/require-gateway.png)
 
 After saving the policy - try testing out access. For the Bitwarden scenario, I changed my hostname from an internal DNS name to my public access domain (previously behind an authentication layer). Now, I can sync the Bitwarden app whenever, creating a software defined perimter for access to any of my self hosted services!

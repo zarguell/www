@@ -112,11 +112,28 @@
   font-size: 13px;
 }
 
+.prose .table-scroll {
+  overflow-x: auto;
+  margin: 1.5em 0;
+  -webkit-overflow-scrolling: touch;
+}
+
+.prose .table-scroll table {
+  margin: 0;
+  min-width: 34rem;
+}
+
+.prose .table-scroll:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
 .prose th,
 .prose td {
   padding: 8px 10px;
   border: 1px solid var(--border);
   text-align: left;
+  overflow-wrap: break-word;
 }
 
 .prose th {

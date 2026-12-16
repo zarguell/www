@@ -25,7 +25,7 @@
   {% for post in posts %}
   <article class="post-row" data-post-row data-tags="{{ post.tags|join('|') }}" data-title="{{ post.title }}" data-description="{{ post.description }}">
     <a class="post-row__thumb" href="/blog/{{ post.slug }}/" tabindex="-1" aria-hidden="true">
-      <img src="{{ post.image or '/assets/images/hero.jpg' }}" alt="" loading="lazy" width="640" height="400">
+      <img src="{{ post.image or '/assets/images/hero.jpg' }}" alt="" loading="lazy" width="640" height="360">
     </a>
     <div>
       <div class="post-row__meta">
