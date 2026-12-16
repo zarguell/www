@@ -243,6 +243,8 @@ def asset_url(path: str, asset_map: dict[str, str]) -> str:
     clean = path.lstrip("/")
     if clean.startswith(("http://", "https://")):
         return clean
+    if clean.startswith("assets/"):
+        clean = clean.removeprefix("assets/")
     digest = asset_map.get(clean)
     url = "/assets/" + clean
     return f"{url}?v={digest}" if digest else url
