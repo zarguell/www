@@ -94,9 +94,15 @@ export class CollageZoom {
 				scrollLeft: this.viewport.scrollLeft,
 				scrollTop: this.viewport.scrollTop
 			};
-			// Not in jsdom, and pointer capture is an optimisation here: without
-			// it the browser still routes moves to the element under the finger.
-			this.viewport.setPointerCapture?.(event.pointerId);
+			// Pointer capture is an optimisation here: without it the browser
+			// still routes moves to the element under the finger. Some DOM
+			// implementations (jsdom 31.3+ with synthetic pointers, or a
+			// browser after a cancel) expose the API but reject the pointer id.
+			try {
+				this.viewport.setPointerCapture?.(event.pointerId);
+			} catch {
+				// Ignore: panning works without capture.
+			}
 		}
 	};
 
